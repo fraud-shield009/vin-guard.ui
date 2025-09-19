@@ -7,10 +7,10 @@ const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "")
   .filter(Boolean);
 
 const PARTNER_API_KEY =
-  process.env.VIN_GUARD_PARTNER_KEY ?? process.env.VIN_FRAUD_PARTNER_KEY;
+  process.env.VIN_GUARD_PARTNER_KEY ?? process.env.VIN_GUARD_PARTNER_KEY;
 
 const HMAC_SECRET =
-  process.env.VIN_GUARD_HMAC_SECRET ?? process.env.VIN_FRAUD_HMAC_SECRET;
+  process.env.VIN_GUARD_HMAC_SECRET ?? process.env.VIN_GUARD_HMAC_SECRET;
 
 export function withCors(res: NextResponse, req: NextRequest) {
   const origin = req.headers.get("origin") || "";
