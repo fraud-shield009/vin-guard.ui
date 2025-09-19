@@ -1,0 +1,137 @@
+import React, { useMemo, useState } from "react";
+import Head from "next/head";
+import { useTheme } from "next-themes";
+
+type VehicleType = "Car" | "Truck" | "Motorcycle" | "Boat" | "Yacht" | "ATV" | "Snowmobile";
+
+export default function Home() {
+  const { theme, setTheme } = useTheme();
+  const [active, setActive] = useState<VehicleType>("Car");
+  const [vin, setVin] = useState("");
+  const [result, setResult] = useState<any>(null);
+
+  async function checkVin() {
+    if (!vin) return;
+    try {
+      const r = await fetch(`/api/vin/check?vin=${vin}`);
+      const data = await r.json();
+      setResult(data);
+    } catch {
+      setResult({ ok: false, error: "failed to fetch" });
+    }
+  }
+
+  const pretty = useMemo(
+    () =>
+      JSON.stringify(
+        result || {
+          ok: true,
+          source: "NHTSA",
+          vin: vin || "—",
+          make: "MERCEDES-BENZ",
+          model: "AMG GT",
+          year: "2022",
+          bodyClass: "Sedan/Saloon",
+          message: "vin-check is running and secured ✅",
+          vehicleType: active,
+        },
+        null,
+        2
+      ),
+    [result, vin, active]
+  );
+
+  return (
+    <>
+      <Head><title>VIN Fraud Shield</title></Head>
+
+      {/* FULL-PAGE CENTERING */}
+      <main className="min-h-screen bg-slate-900 text-slate-100 grid place-items-center">
+        {/* top nav bar */}
+        <div className="fixed top-0 inset-x-0 px-6 py-3 flex items-center justify-between bg-slate-800/60 backdrop-blur border-b border-white/10">
+          <nav className="flex gap-6 text-sm">
+            <a className="hover:underline" href="/">Home</a>
+            <a className="hover:underline" href="/about">About</a>
+            <a className="hover:underline" href="/contact">Contact</a>
+            <a className="hover:underline" href="/users">Users</a>
+          </nav>
+          <button
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            className="text-xs rounded-full border border-white/20 px-3 py-1 hover:bg-white/5"
+          >
+            {theme === "dark" ? "Light" : "Dark"}
+          </button>
+        </div>
+
+        {/* the centered card */}
+        <div className="w-full max-w-3xl rounded-2xl border border-white/10 bg-gradient-to-b from-slate-800/70 to-slate-800/30 backdrop-blur shadow-xl mx-4">
+          <div className="p-6 md:p-10">
+            <h1 className="text-3xl md:text-4xl font-extrabold">VIN Fraud Shield</h1>
+            <p className="mt-2 text-sm md:text-base text-slate-300">
+              Protecting vehicle buyers from fraud and hidden risks
+            </p>
+
+            {/* tabs */}
+            <div className="mt-6 flex flex-wrap gap-2 justify-center">
+              {["Car","Truck","Motorcycle","Boat","Yacht","ATV","Snowmobile"].map((t) => {
+                const is = active === (t as VehicleType);
+                return (
+                  <button
+                    key={t}
+                    onClick={() => setActive(t as VehicleType)}
+                    className={[
+                      "rounded-md px-3 py-1.5 text-sm transition",
+                      is ? "bg-indigo-600 text-white shadow"
+                         : "bg-slate-700/60 text-slate-200 hover:bg-slate-700"
+                    ].join(" ")}
+                  >
+                    {t}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* vin input + actions */}
+            <div className="mt-6 grid gap-3 md:grid-cols-[1fr,auto,auto,auto]">
+              <input
+                value={vin}
+                onChange={(e) => setVin(e.target.value.trim())}
+                placeholder="e.g., W1K7X6BB9NA050950"
+                className="rounded-lg border border-white/10 bg-slate-800/60 px-4 py-3 text-sm outline-none placeholder:text-slate-400 focus:border-indigo-500"
+              />
+              <button
+                onClick={checkVin}
+                className="rounded-lg bg-indigo-600 px-4 py-3 text-sm font-medium text-white hover:bg-indigo-500"
+              >
+                Check VIN
+              </button>
+              <button className="rounded-lg bg-slate-700/70 px-4 py-3 text-sm font-medium hover:bg-slate-700">
+                VIN History
+              </button>
+              <button className="rounded-lg bg-slate-700/70 px-4 py-3 text-sm font-medium hover:bg-slate-700">
+                Vehicle Stats (all)
+              </button>
+            </div>
+
+            {/* quick summary block */}
+            {result && (
+              <div className="mt-6 rounded-xl border border-white/10 bg-slate-900/60 p-4 text-sm">
+                <p><strong>VIN:</strong> {result.vin}</p>
+                <p><strong>Make:</strong> {result.make || "—"}</p>
+                <p><strong>Model:</strong> {result.model || "—"}</p>
+                <p><strong>Year:</strong> {result.year || "—"}</p>
+                <p><strong>Body Class:</strong> {result.bodyClass || "—"}</p>
+                <p className="mt-2 italic text-slate-400">{result.message}</p>
+              </div>
+            )}
+
+            {/* JSON preview */}
+            <div className="mt-6 rounded-xl border border-white/10 bg-slate-900/60 p-4">
+              <pre className="text-xs md:text-sm leading-5 overflow-x-auto">{pretty}</pre>
+            </div>
+          </div>
+        </div>
+      </main>
+    </>
+  );
+}

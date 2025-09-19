@@ -1,0 +1,183 @@
+import Head from "next/head";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+type VehicleType = "Car" | "Truck" | "Motorcycle" | "Boat" | "Yacht" | "ATV" | "Snowmobile";
+type Tab = "check" | "history" | "stats";
+
+export default function IndexPage() {
+  const [vehicleType, setVehicleType] = useState<VehicleType>("Car");
+  const [vin, setVin] = useState("W1K7X6BB9NA050950");
+
+  // one result bucket per tab
+  const [resCheck, setResCheck] = useState<any>(null);
+  const [resHistory, setResHistory] = useState<any>(null);
+  const [resStats, setResStats] = useState<any>(null);
+
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [themeLabel, setThemeLabel] = useState<"Light" | "Dark">("Light");
+  const [activeTab, setActiveTab] = useState<Tab>("check");
+
+  // ----- theme -----
+  useEffect(() => {
+    const saved = localStorage.getItem("theme");
+    const isDark = saved === "dark" || window.matchMedia?.("(prefers-color-scheme: dark)")?.matches;
+    document.documentElement.classList.toggle("dark", !!isDark);
+    document.documentElement.classList.toggle("light", !isDark);
+    setThemeLabel(isDark ? "Light" : "Dark");
+  }, []);
+
+  function toggleTheme() {
+    const d = document.documentElement;
+    const toDark = !d.classList.contains("dark");
+    d.classList.toggle("dark", toDark);
+    d.classList.toggle("light", !toDark);
+    localStorage.setItem("theme", toDark ? "dark" : "light");
+    setThemeLabel(toDark ? "Light" : "Dark");
+  }
+
+  // ----- helpers -----
+  async function fetchJSON(path: string) {
+    setLoading(true);
+    setError(null);
+    try {
+      const r = await fetch(path, { method: "GET" });
+      const ct = r.headers.get("content-type") || "";
+      if (!ct.includes("application/json")) {
+        const text = await r.text();
+        throw new Error(text || "Non-JSON response from API");
+      }
+      const j = await r.json();
+      if (!r.ok || j?.ok === false) throw new Error(j?.error || j?.message || `Request failed (${r.status})`);
+      return j;
+    } catch (e: any) {
+      setError(e?.message || "Unknown error");
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const cleanVin = () => (vin || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+  async function onCheck() {
+    const j = await fetchJSON(`/api/vin/check?vin=${encodeURIComponent(cleanVin())}&type=${vehicleType}`);
+    if (j) setResCheck(j);
+  }
+
+  async function onHistory() {
+    const j = await fetchJSON(`/api/vin/history?vin=${encodeURIComponent(cleanVin())}`);
+    if (j) setResHistory(j);
+  }
+
+  async function onStatsAll() {
+    const j = await fetchJSON(`/api/vin/stats`);
+    if (j) setResStats(j);
+  }
+
+  const vehicleTabs: VehicleType[] = ["Car", "Truck", "Motorcycle", "Boat", "Yacht", "ATV", "Snowmobile"];
+
+  // pick which result to show based on activeTab
+  const activeResult =
+    activeTab === "check" ? resCheck :
+    activeTab === "history" ? resHistory :
+    resStats;
+
+  return (
+    <>
+      <Head><title>VIN Fraud Shield</title></Head>
+
+      <nav className="topnav">
+        <Link href="/">Home</Link>
+        <Link href="/about">About</Link>
+        <Link href="/contact">Contact</Link>
+        <Link href="/users">Users</Link>
+        <button className="themeToggle" onClick={toggleTheme} aria-label="Toggle light/dark">
+          {themeLabel}
+        </button>
+      </nav>
+
+      <main className="page">
+        <section className="shell">
+          <header className="cardHeader">
+            <h1 className="title">VIN Fraud Shield</h1>
+            <p className="subtitle">Protecting vehicle buyers from fraud and hidden risks</p>
+          </header>
+
+          {/* vehicle type tabs */}
+          <div className="tabs">
+            {vehicleTabs.map((t) => (
+              <button
+                key={t}
+                className={`tab ${vehicleType === t ? "active" : ""}`}
+                onClick={() => setVehicleType(t)}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+
+          {/* VIN input + action buttons */}
+          <label className="label">VIN for {vehicleType.toLowerCase()}</label>
+          <div className="vinInputRow">
+            <input
+              value={vin}
+              onChange={(e) => setVin(e.target.value)}
+              className="vinInput"
+              placeholder="e.g., 1HGCM82633A804352"
+              spellCheck={false}
+            />
+
+            <button
+              type="button"
+              className={activeTab === "check" ? "primary" : "secondary"}
+              onClick={() => { setActiveTab("check"); onCheck(); }}
+              disabled={loading}
+            >
+              {loading && activeTab === "check" ? "Checking…" : "Check VIN"}
+            </button>
+
+            <button
+              type="button"
+              className={activeTab === "history" ? "primary" : "secondary"}
+              onClick={() => { setActiveTab("history"); onHistory(); }}
+              disabled={loading}
+            >
+              VIN History
+            </button>
+
+            <button
+              type="button"
+              className={activeTab === "stats" ? "primary" : "secondary"}
+              onClick={() => { setActiveTab("stats"); onStatsAll(); }}
+              disabled={loading}
+            >
+              Vehicle Stats (all)
+            </button>
+          </div>
+
+          {/* results – only the active tab’s data is shown */}
+          <div className="result">
+            {error ? (
+              <pre className="pre error">{JSON.stringify({ ok: false, error }, null, 2)}</pre>
+            ) : activeResult ? (
+              <pre className="pre">{JSON.stringify(activeResult, null, 2)}</pre>
+            ) : (
+              <pre className="pre">
+                {JSON.stringify(
+                  { ok: true, message: activeTab === "check"
+                      ? "Enter a VIN and click Check"
+                      : activeTab === "history"
+                      ? "Click VIN History to load previous checks"
+                      : "Click Vehicle Stats (all) to see system stats"
+                  }, null, 2)}
+              </pre>
+            )}
+          </div>
+        </section>
+      </main>
+    </>
+  );
+}
+
