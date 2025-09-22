@@ -193,14 +193,14 @@ export default function IndexPage() {
   return (
     <>
       <Head>
-        <title>VIN Fraud Shield</title>
+        <title>VIN Guard</title>
       </Head>
 
       <nav className="topnav">
         <Link href="/">
           <img
             src="/fraudshield-logo.png"
-            alt="Fraud Shield Logo"
+            alt="VIN Guard Logo"
             className="navLogo"
           />
         </Link>
@@ -222,11 +222,11 @@ export default function IndexPage() {
           <header className="cardHeader">
             <img
               src="/fraudshield-logo.png"
-              alt="Fraud Shield Logo"
+              alt="VIN Guard Logo"
               className="logo"
             />
             <div>
-              <h1 className="title">VIN Fraud Shield</h1>
+              <h1 className="title">VIN Guard</h1>
               <p className="subtitle">
                 Protecting vehicle buyers from fraud and hidden risks
               </p>
