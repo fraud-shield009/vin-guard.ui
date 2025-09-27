@@ -1,0 +1,270 @@
+// pages/index.tsx
+import { useEffect, useState } from "react";
+
+type VehicleType =
+  | "car"
+  | "truck"
+  | "motorcycle"
+  | "boat"
+  | "yacht"
+  | "atv"
+  | "snowmobile";
+
+type Summary = {
+  Year: string | number | null;
+  Make: string | null;
+  Model: string | null;
+  BodyClass: string | null;
+  DriveType: string | null;
+  FuelType: string | null;
+  PlantCountry: string | null;
+  Manufacturer: string | null;
+  Source: string | null;
+};
+
+type Stats = {
+  total_checks: number;
+  unique_vins: number;
+  data_sources: number;
+  first_seen: string | null;
+  last_seen: string | null;
+  by_source?: Record<string, number>;
+};
+
+const VEHICLE_TYPES: VehicleType[] = [
+  "car",
+  "truck",
+  "motorcycle",
+  "boat",
+  "yacht",
+  "atv",
+  "snowmobile",
+];
+
+export default function HomePage() {
+  const [vehicleType, setVehicleType] = useState<VehicleType>("car");
+  const [vin, setVin] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const FUNCS = process.env.NEXT_PUBLIC_FUNCTIONS_BASE!;
+  const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+  const PARTNER = process.env.NEXT_PUBLIC_X_PARTNER_KEY!;
+
+  // --- load stats once (for the System stats card) ---
+  useEffect(() => {
+    const loadStats = async () => {
+      try {
+        const r = await fetch(`${FUNCS}/vin-guard-stats`, {
+          headers: {
+            "Content-Type": "application/json",
+            apikey: ANON,
+            "x-partner-key": PARTNER,
+          },
+          method: "GET",
+        });
+        if (!r.ok) throw new Error("stats fetch failed");
+        const data = await r.json();
+        setStats(data);
+      } catch (e: any) {
+        // keep page layout; just show blank stats if it fails
+        setStats({
+          total_checks: 0,
+          unique_vins: 0,
+          data_sources: 0,
+          first_seen: null,
+          last_seen: null,
+          by_source: {},
+        });
+      }
+    };
+    loadStats();
+  }, [FUNCS, ANON, PARTNER]);
+
+  // --- click "Check VIN" -> calls vin-guard-check and fills the result card ---
+  const handleCheck = async () => {
+    const cleanVin = vin.trim().toUpperCase();
+    setError(null);
+    setSummary(null);
+    if (cleanVin.length < 11) {
+      setError("Enter a valid VIN");
+      return;
+    }
+    setLoading(true);
+    try {
+      const r = await fetch(`${FUNCS}/vin-guard-check`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: ANON,
+          "x-partner-key": PARTNER,
+        },
+        body: JSON.stringify({ vin: cleanVin, type: vehicleType }),
+      });
+      const data = await r.json();
+      if (!r.ok || data?.ok !== true) {
+        throw new Error(data?.error || "VIN check failed");
+      }
+      setSummary(data.summary as Summary);
+    } catch (e: any) {
+      setError(e.message || "VIN check failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // small pill builder used in both cards
+  const Pill = ({ children }: { children: React.ReactNode }) => (
+    <span className="inline-block px-2 py-[3px] rounded-md text-xs bg-[rgba(255,255,255,0.08)]">
+      {children}
+    </span>
+  );
+
+  return (
+    <div className="min-h-screen text-white px-4">
+      {/* top nav exactly as before */}
+      <div className="max-w-5xl mx-auto py-6 flex items-center gap-6">
+        <a href="/" className="font-semibold">VIN Guard</a>
+        <a href="/about" className="opacity-90 hover:opacity-100">About</a>
+        <a href="/contact" className="opacity-90 hover:opacity-100">Contact</a>
+        <a href="/users" className="opacity-90 hover:opacity-100">Users</a>
+      </div>
+
+      <div className="max-w-5xl mx-auto">
+        <div className="rounded-2xl bg-[rgba(255,255,255,0.06)] shadow-lg p-6">
+          {/* title row like your screenshot */}
+          <div className="mb-3">
+            <div className="text-sm opacity-80">Fraud Shield Logo</div>
+            <h1 className="text-2xl font-extrabold">VIN Fraud Shield</h1>
+            <div className="text-xs opacity-80">
+              Protecting vehicle buyers from fraud and hidden risks
+            </div>
+          </div>
+
+          {/* type chips */}
+          <div className="flex flex-wrap gap-2 mb-3">
+            {VEHICLE_TYPES.map((t) => (
+              <button
+                key={t}
+                onClick={() => setVehicleType(t)}
+                className={`text-xs px-2 py-[5px] rounded-md ${
+                  vehicleType === t
+                    ? "bg-white/20"
+                    : "bg-white/10 hover:bg-white/20"
+                }`}
+              >
+                {t.charAt(0).toUpperCase() + t.slice(1)}
+              </button>
+            ))}
+          </div>
+
+          {/* VIN input + buttons row */}
+          <div className="flex gap-2 items-center">
+            <input
+              value={vin}
+              onChange={(e) => setVin(e.target.value)}
+              placeholder="e.g., 1HGCM82633A804352"
+              className="w-full rounded-md bg-white/10 px-3 py-2 text-sm outline-none"
+            />
+            <button
+              onClick={handleCheck}
+              disabled={loading}
+              className="px-3 py-2 rounded-md bg-white/20 hover:bg-white/30 text-sm"
+            >
+              {loading ? "Checking…" : "Check VIN"}
+            </button>
+            <a
+              href="/vin/history"
+              className="px-3 py-2 rounded-md bg-white/10 hover:bg-white/20 text-sm"
+            >
+              VIN History
+            </a>
+            <a
+              href="/vin/stats"
+              className="px-3 py-2 rounded-md bg-white/10 hover:bg-white/20 text-sm"
+            >
+              Vehicle Stats (all)
+            </a>
+          </div>
+
+          {/* error line (kept subtle) */}
+          {error && (
+            <div className="mt-3 text-xs text-red-300">
+              {error}
+            </div>
+          )}
+
+          {/* VIN result card (exact look/fields from your photo) */}
+          {summary && (
+            <div className="mt-5 rounded-xl bg-[rgba(255,255,255,0.06)] p-6">
+              <h3 className="text-lg font-semibold mb-3">
+                {summary.Year} {summary.Make} {summary.Model}
+              </h3>
+              <div className="grid grid-cols-2 gap-x-10 gap-y-2 text-sm leading-6">
+                <div><span className="opacity-70">VIN</span><br />{vin}</div>
+                <div><span className="opacity-70">Year</span><br />{summary.Year ?? "-"}</div>
+                <div><span className="opacity-70">Make</span><br />{summary.Make ?? "-"}</div>
+                <div><span className="opacity-70">Model</span><br />{summary.Model ?? "-"}</div>
+                <div><span className="opacity-70">Body class</span><br />{summary.BodyClass ?? "-"}</div>
+                <div><span className="opacity-70">Drive type</span><br />{summary.DriveType ?? "-"}</div>
+                <div><span className="opacity-70">Fuel type</span><br />{summary.FuelType ?? "-"}</div>
+                <div><span className="opacity-70">Plant country</span><br />{summary.PlantCountry ?? "-"}</div>
+                <div><span className="opacity-70">Manufacturer</span><br />{summary.Manufacturer ?? "-"}</div>
+                <div><span className="opacity-70">Source</span><br />{summary.Source ?? "NHTSA"}</div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* System stats card exactly like your screenshot */}
+        <div className="mt-6 rounded-2xl bg-[rgba(255,255,255,0.06)] shadow-lg p-6">
+          <h3 className="text-base font-semibold mb-3">System stats</h3>
+
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="rounded-xl bg-white/5 p-4">
+              <div className="text-xs opacity-75">Total checks</div>
+              <div className="text-2xl font-bold">
+                {stats?.total_checks ?? 0}
+              </div>
+            </div>
+            <div className="rounded-xl bg-white/5 p-4">
+              <div className="text-xs opacity-75">Unique VINs</div>
+              <div className="text-2xl font-bold">
+                {stats?.unique_vins ?? 0}
+              </div>
+            </div>
+            <div className="rounded-xl bg-white/5 p-4">
+              <div className="text-xs opacity-75">Data sources</div>
+              <div className="text-2xl font-bold">
+                {stats?.data_sources ?? 0}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-6 text-sm">
+            <div>
+              <div className="opacity-70 text-xs mb-1">First seen</div>
+              <div>{stats?.first_seen ?? "—"}</div>
+            </div>
+            <div>
+              <div className="opacity-70 text-xs mb-1">Last seen</div>
+              <div>{stats?.last_seen ?? "—"}</div>
+            </div>
+          </div>
+
+          {/* tiny source chip like “unknown: 203” */}
+          <div className="mt-3">
+            {(() => {
+              const unknown =
+                (stats?.by_source && stats.by_source["unknown"]) || undefined;
+              return unknown ? <Pill>unknown: {unknown}</Pill> : null;
+            })()}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

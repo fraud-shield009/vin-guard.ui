@@ -21,7 +21,7 @@ export default function ContactPage() {
 
   return (
     <>
-      <Head><title>Contact • VIN Fraud Shield</title></Head>
+      <Head><title>Contact • VIN Guard</title></Head>
 
       <main className="page">
         <section className="shell">

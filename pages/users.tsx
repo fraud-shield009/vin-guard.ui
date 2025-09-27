@@ -4,7 +4,7 @@ import Link from "next/link";
 export default function UsersPage() {
   return (
     <>
-      <Head><title>Users • VIN Fraud Shield</title></Head>
+      <Head><title>Users • VIN Guard</title></Head>
       <main className="page">
         <section className="shell">
           <h1 className="title">Users</h1>

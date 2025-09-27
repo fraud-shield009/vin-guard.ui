@@ -21,13 +21,13 @@ export default function AboutPage() {
 
   return (
     <>
-      <Head><title>About • VIN Fraud Shield</title></Head>
+      <Head><title>About • VIN Guard</title></Head>
 
       <main className="page">
         <section className="shell">
           {/* HERO */}
           <div className="hero">
-            <h1 className="title">About VIN Fraud Shield</h1>
+            <h1 className="title">About VIN Guard</h1>
             <p className="subtitle">
               We protect vehicle buyers and owners from hidden risks with real-time VIN checks,
               ongoing monitoring, and proactive alerts — across cars, trucks, motorcycles, boats,
@@ -64,7 +64,7 @@ export default function AboutPage() {
           <div id="partners" className="card split">
             <div>
               <h2>Dealerships & Insurers</h2>
-              <p>Let’s pilot VIN Fraud Shield with your team. Get early access pricing and a dedicated manager.</p>
+              <p>Let’s pilot VIN Guard with your team. Get early access pricing and a dedicated manager.</p>
               {!sent ? (
                 <form onSubmit={onPartnerSubmit} className="row">
                   <input

@@ -86,7 +86,7 @@ export default function IndexPage() {
 
   return (
     <>
-      <Head><title>VIN Fraud Shield</title></Head>
+      <Head><title>VIN Guard</title></Head>
 
       <nav className="topnav">
         <Link href="/">Home</Link>
@@ -101,7 +101,7 @@ export default function IndexPage() {
       <main className="page">
         <section className="shell">
           <header className="cardHeader">
-            <h1 className="title">VIN Fraud Shield</h1>
+            <h1 className="title">VIN Guard</h1>
             <p className="subtitle">Protecting vehicle buyers from fraud and hidden risks</p>
           </header>
 

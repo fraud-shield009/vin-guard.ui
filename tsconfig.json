@@ -4,8 +4,9 @@
     "lib": [
       "dom",
       "dom.iterable",
-      "esnext"
+      "es2018"
     ],
+    "allowJs": true,
     "skipLibCheck": true,
     "strict": false,
     "noEmit": true,
@@ -16,12 +17,12 @@
     "isolatedModules": true,
     "jsx": "preserve",
     "types": [
+      "node",
       "react",
-      "react-dom",
-      "node"
+      "react-dom"
     ],
-    "allowJs": true,
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+    "incremental": true
   },
   "include": [
     "next-env.d.ts",
